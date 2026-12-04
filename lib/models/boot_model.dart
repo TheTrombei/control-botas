@@ -15,6 +15,95 @@ const List<String> kBootComponents = [
   'Espinazo',
 ];
 
+class MontadaItem {
+  final double size;
+  final int quantity;
+
+  MontadaItem({
+    required this.size,
+    required this.quantity,
+  });
+
+  String get formattedSizeWithHalf {
+    if (size % 1 == 0) {
+      return size.toInt().toString();
+    } else {
+      return '${size.toInt()} ½';
+    }
+  }
+
+  Map<String, dynamic> toJson() => {
+        'size': size,
+        'quantity': quantity,
+      };
+
+  factory MontadaItem.fromJson(Map<String, dynamic> json) {
+    return MontadaItem(
+      size: (json['size'] as num).toDouble(),
+      quantity: (json['quantity'] as num).toInt(),
+    );
+  }
+}
+
+class MontadaRecord {
+  final String id;
+  int number;
+  final DateTime createdAt;
+  final List<MontadaItem> items;
+  bool returned;
+
+  MontadaRecord({
+    required this.id,
+    required this.number,
+    required this.createdAt,
+    required this.items,
+    this.returned = false,
+  });
+
+  int get totalPairs {
+    int sum = 0;
+    for (var item in items) {
+      sum += item.quantity;
+    }
+    return sum;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'number': number,
+        'createdAt': createdAt.toIso8601String(),
+        'items': items.map((i) => i.toJson()).toList(),
+        'returned': returned,
+      };
+
+  factory MontadaRecord.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'];
+    final parsedItems = <MontadaItem>[];
+    if (rawItems is List) {
+      for (var item in rawItems) {
+        if (item is Map) {
+          parsedItems.add(MontadaItem.fromJson(Map<String, dynamic>.from(item)));
+        }
+      }
+    } else if (rawItems is Map) {
+      for (var item in rawItems.values) {
+        if (item is Map) {
+          parsedItems.add(MontadaItem.fromJson(Map<String, dynamic>.from(item)));
+        }
+      }
+    }
+    return MontadaRecord(
+      id: (json['id'] ?? '').toString(),
+      number: (json['number'] as num?)?.toInt() ?? 1,
+      createdAt: json['createdAt'] != null
+          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      items: parsedItems,
+      returned: json['returned'] == true,
+    );
+  }
+}
+
 class BootSizeRow {
   final double size; // e.g. 26.5 or 5.0
   final int quantity; // e.g. 10 pairs
@@ -144,6 +233,7 @@ class BootModel {
   String gender; // 'Hombre' or 'Mujer'
   DateTime createdAt;
   List<BootSizeRow> rows;
+  List<MontadaRecord> montadas;
 
   BootModel({
     required this.id,
@@ -151,7 +241,8 @@ class BootModel {
     required this.gender,
     required this.createdAt,
     required this.rows,
-  });
+    List<MontadaRecord>? montadas,
+  }) : montadas = montadas ?? [];
 
   int get totalPieces {
     int total = 0;
@@ -214,23 +305,103 @@ class BootModel {
     return sum;
   }
 
+  int getMountedForSize(double size) {
+    int sum = 0;
+    for (var m in montadas) {
+      for (var item in m.items) {
+        if ((item.size - size).abs() < 0.01) {
+          sum += item.quantity;
+        }
+      }
+    }
+    return sum;
+  }
+
+  int getPendingOrmaToMountForRow(BootSizeRow row) {
+    final ormas = row.getCompleted('Ormas');
+    final alreadyMounted = getMountedForSize(row.size);
+    return (ormas - alreadyMounted).clamp(0, row.quantity);
+  }
+
+  int getRemainingUnmountedForRow(BootSizeRow row) {
+    final alreadyMounted = getMountedForSize(row.size);
+    return (row.quantity - alreadyMounted).clamp(0, row.quantity);
+  }
+
+  int get totalMountedPairs {
+    int sum = 0;
+    for (var r in rows) {
+      sum += getMountedForSize(r.size).clamp(0, r.quantity);
+    }
+    return sum;
+  }
+
+  int get totalReadyToMountWithOrma {
+    int sum = 0;
+    for (var r in rows) {
+      sum += getPendingOrmaToMountForRow(r);
+    }
+    return sum;
+  }
+
+  int get nextMontadaNumber {
+    if (montadas.isEmpty) return 1;
+    int maxNum = 0;
+    for (var m in montadas) {
+      if (m.number > maxNum) maxNum = m.number;
+    }
+    return maxNum + 1;
+  }
+
+  void renumberMontadas() {
+    for (int i = 0; i < montadas.length; i++) {
+      montadas[i].number = i + 1;
+    }
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'gender': gender,
         'createdAt': createdAt.toIso8601String(),
         'rows': rows.map((r) => r.toJson()).toList(),
+        'montadas': montadas.map((m) => m.toJson()).toList(),
       };
 
   factory BootModel.fromJson(Map<String, dynamic> json) {
+    final rawRows = json['rows'];
+    final parsedRows = <BootSizeRow>[];
+    if (rawRows is List) {
+      for (var r in rawRows) {
+        if (r is Map) {
+          parsedRows.add(BootSizeRow.fromJson(Map<String, dynamic>.from(r)));
+        }
+      }
+    }
+
+    final rawMontadas = json['montadas'];
+    final parsedMontadas = <MontadaRecord>[];
+    if (rawMontadas is List) {
+      for (var m in rawMontadas) {
+        if (m is Map) {
+          parsedMontadas.add(MontadaRecord.fromJson(Map<String, dynamic>.from(m)));
+        }
+      }
+    } else if (rawMontadas is Map) {
+      for (var m in rawMontadas.values) {
+        if (m is Map) {
+          parsedMontadas.add(MontadaRecord.fromJson(Map<String, dynamic>.from(m)));
+        }
+      }
+    }
+
     return BootModel(
       id: json['id'] as String,
       name: json['name'] as String,
       gender: json['gender'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
-      rows: (json['rows'] as List<dynamic>)
-          .map((r) => BootSizeRow.fromJson(r as Map<String, dynamic>))
-          .toList(),
+      rows: parsedRows,
+      montadas: parsedMontadas,
     );
   }
 

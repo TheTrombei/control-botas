@@ -424,12 +424,30 @@ class _HomeScreenState extends State<HomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '${model.completedPieces} / ${model.totalPieces} piezas listas',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.grey.shade700,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${model.completedPieces} / ${model.totalPieces} piezas listas',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                              if (model.montadas.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Montadas: ${model.totalMountedPairs} de ${model.totalPairs} pares (${model.montadas.length})',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1565C0),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         if (is100) ...[

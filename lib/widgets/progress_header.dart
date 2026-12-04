@@ -6,6 +6,8 @@ class ProgressHeader extends StatelessWidget {
   final bool quickMode;
   final ValueChanged<bool> onQuickModeChanged;
   final VoidCallback onDeleteRequested;
+  final VoidCallback onMontadaPressed;
+  final VoidCallback? onJumpToMontadas;
 
   const ProgressHeader({
     super.key,
@@ -13,6 +15,8 @@ class ProgressHeader extends StatelessWidget {
     required this.quickMode,
     required this.onQuickModeChanged,
     required this.onDeleteRequested,
+    required this.onMontadaPressed,
+    this.onJumpToMontadas,
   });
 
   @override
@@ -32,12 +36,15 @@ class ProgressHeader extends StatelessWidget {
       progressColor = const Color(0xFFD84315); // Rust Orange
     }
 
+    final readyCount = model.totalReadyToMountWithOrma;
+    final mountedCount = model.totalMountedPairs;
+
     return Card(
       elevation: 3,
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -251,7 +258,7 @@ class ProgressHeader extends StatelessWidget {
               ),
             ],
 
-            const Divider(height: 24),
+            const Divider(height: 18),
 
             // Quick mode toggle & legend
             Row(
@@ -300,6 +307,84 @@ class ProgressHeader extends StatelessWidget {
                     ),
                   ),
                 ),
+              ],
+            ),
+
+            const SizedBox(height: 10),
+
+            // Montada action row
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1565C0),
+                      foregroundColor: Colors.white,
+                      elevation: 1,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    onPressed: onMontadaPressed,
+                    icon: const Icon(Icons.local_shipping_outlined, size: 20),
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Montada #${model.nextMontadaNumber}',
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
+                        if (readyCount > 0) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.amberAccent,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '$readyCount con orma',
+                              style: const TextStyle(
+                                color: Color(0xFF1A237E),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (model.montadas.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: onJumpToMontadas,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE3F2FD),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFF64B5F6)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$mountedCount/${model.totalPairs} Mont.',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF1565C0),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          const Icon(Icons.arrow_downward, size: 14, color: Color(0xFF1565C0)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ],
