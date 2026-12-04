@@ -55,6 +55,7 @@ class _TableScreenState extends State<TableScreen> {
 
   void _onCloudUpdated(List<BootModel> updated) {
     if (!mounted) return;
+    if (CloudSyncService.hasPendingUnsynced) return;
     try {
       final match = updated.firstWhere(
         (m) => m.id == _model.id,
@@ -74,8 +75,8 @@ class _TableScreenState extends State<TableScreen> {
   }
 
   Future<void> _save() async {
-    await StorageService.saveSingleModel(_model);
     setState(() {});
+    await StorageService.saveSingleModel(_model);
   }
 
   Future<void> _openMontadaDialog() async {

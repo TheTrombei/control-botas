@@ -34,11 +34,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onCloudUpdated(List<BootModel> updated) {
-    if (mounted) {
-      setState(() {
-        _models = updated;
-      });
-    }
+    if (!mounted) return;
+    if (CloudSyncService.hasPendingUnsynced) return;
+    setState(() {
+      _models = updated;
+    });
   }
 
   void _checkCloudStatus() async {
